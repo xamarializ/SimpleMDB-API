@@ -6,7 +6,6 @@ namespace SimpleMDB
     public class HttpRouter
     {
         public static readonly int RESPONSE_NOT_SENT_YET = 777;
-
         private List<HttpMiddleware> middlewares;
         private List<(string method, string route, HttpMiddleware[] middlewares)> endpoints;
 
@@ -48,8 +47,6 @@ namespace SimpleMDB
 
         public async Task Handle(HttpListenerRequest req, HttpListenerResponse res, Hashtable options)
         {
-            res.StatusCode = RESPONSE_NOT_SENT_YET;
-
             foreach (var middleware in middlewares)
             {
                 await middleware(req, res, options);

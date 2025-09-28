@@ -46,7 +46,7 @@ namespace SimpleMDB
             while (server.IsListening)
             {
                 var ctx = await server.GetContextAsync();
-                await HandleContextAsync(ctx);
+                _= HandleContextAsync(ctx);
             }
         }
 
@@ -55,14 +55,51 @@ namespace SimpleMDB
             server.Stop();
             server.Close();
         }
-
         private async Task HandleContextAsync(HttpListenerContext ctx)
         {
             var req = ctx.Request;
             var res = ctx.Response;
-            var options = new Hashtable();
+            var options = new Hashtable(); 
 
-            await router.Handle(req, res, options);
-        }
+            DateTime startTime = DateTime.UtcNow;
+            try
+            {
+                res.StatusCode = HttpRouter.RESPONSE_NOT_SENT_YET;
+                // throw new Exception("Testing");
+                await router.Handle(req, res, options);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine(ex);
+                Console.WriteLine(res.StatusCode);
+                if (res.StatusCode == HttpRouter.RESPONSE_NOT_SENT_YET)
+                {
+                    if (Environment.GetEnvironmentVariable("DEVELOPMENT_MODE") != "Production")
+                    {
+                        string html = HtmlTemplates.Base("SimpleMDB", "Error Page",ex.ToString());
+                        await HttpUtils.Respond(req, res, options, (int)HttpStatusCode.InternalServerError, ex.ToString());
+                    }
+                    else
+                    {
+                        string html = HtmlTemplates.Base("SimpleMDB", "Error Page", "An errror occurred");
+                        await HttpUtils.Respond(req, res, options, (int)HttpStatusCode.InternalServerError,html);
+                    }
+                }
+            }
+            finally
+            {
+                if (res.StatusCode == HttpRouter.RESPONSE_NOT_SENT_YET)
+                {
+                        string html = HtmlTemplates.Base("SimpleMDB", "Not Found Page", "Resource not found");
+                        await HttpUtils.Respond(req, res, options, (int)HttpStatusCode.InternalServerError,html);
+                }
+            }
+
+            string rid = req.Headers["X-Request-ID"] ?? "a";
+            TimeSpan elapsedTime = DateTime.UtcNow - startTime;
+
+            Console.WriteLine($"Request {rid}: {req.HttpMethod} {req.RawUrl} from {req.UserHostName} --> {res.StatusCode} ({res.ContentLength64} bytes) in {elapsedTime.TotalMilliseconds} ms");
+        }       
     }
 }
+
