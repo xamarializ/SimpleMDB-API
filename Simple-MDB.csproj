@@ -6,6 +6,12 @@
     <RootNamespace>Simple_MDB</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- Avoid generating native apphost.exe which can be locked by a running process during iterative development -->
+    <UseAppHost>false</UseAppHost>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MySqlConnector" Version="2.4.0" />
+  </ItemGroup>
 
 </Project>

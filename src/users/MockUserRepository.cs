@@ -28,11 +28,36 @@ namespace SimpleMDB.Repositories
 
             foreach (var username in usernames)
             {
-                var pass = Path.GetRandomFileName();
-                var salt = Path.GetRandomFileName();
-                var role = Roles.ROLES[r.Next(Roles.ROLES.Length)];
-                User user = new User(idCount++, username, pass, salt, role);
+                // deterministic password so we can know admin credentials during testing
+                var passPlain = $"TempPass#{idCount}";
+                var role = Roles.ROLES[r.Next(Roles.ROLES.Count)];
+
+                // store encoded password so GetToken will match (service compares stored == Encode(input))
+                var passEncoded = MockUserService.Encode(passPlain);
+
+                User user = new User
+                {
+                    Id = idCount,
+                    Username = username,
+                    Password = passEncoded,
+                    Role = role
+                };
+
+                // keep plaintext locally for logging/visibility
+                user.Password = passEncoded;
+
+                idCount++;
                 users.Add(user);
+            }
+
+            // Log seeded users for visibility during development
+            Console.WriteLine("Seeded mock users (id, username, role, plaintext password shown for testing):");
+            int idx = 0;
+            foreach (var u in users)
+            {
+                var plain = $"TempPass#{idx}";
+                Console.WriteLine($"  Id={u.Id}, Username={u.Username}, Role={u.Role}, Password={plain}");
+                idx++;
             }
         }
 
@@ -66,7 +91,6 @@ namespace SimpleMDB.Repositories
             {
                 user.Username = newUser.Username;
                 user.Password = newUser.Password;
-                user.Salt = newUser.Salt;
                 user.Role = newUser.Role;
             }
             return await Task.FromResult(user);
@@ -79,6 +103,12 @@ namespace SimpleMDB.Repositories
             {
                 users.Remove(user);
             }
+            return await Task.FromResult(user);
+        }
+
+        public async Task<User?> GetUserByUsername(string username)
+        {
+            User? user = users.FirstOrDefault(u => u.Username == username);
             return await Task.FromResult(user);
         }
     }

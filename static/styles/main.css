@@ -1,0 +1,21 @@
+body
+{
+    color: white;
+    background-color: black;   
+}
+
+table
+{
+    border-collapse: collapse;
+}
+
+table, th, td
+{
+    border: 1px solid white;
+}
+
+form
+{
+    display:grid;
+    grid-template-columns: 1fr;
+}

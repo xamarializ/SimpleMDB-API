@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <RootNamespace>Simple_MDB</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Avoid generating native apphost.exe which can be locked by a running process during iterative development -->
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+
+    <!-- Try to stop any running instance of the app before building to avoid file-lock copy warnings during development -->
+    <Target Name="KillRunningApp" BeforeTargets="BeforeBuild">
+      <!--
+        Try to stop any running processes related to this project using Win32_Process command line matching.
+        Fallback: stop processes named Simple-MDB and dotnet. ContinueOnError=true so build won't fail if we can't stop.
+      -->
+      <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -Command &quot;Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine -match 'Simple-MDB' } | ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } catch { } }; Get-Process -Name Simple-MDB -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }; Get-Process -Name dotnet -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }&quot; ContinueOnError="true" />
+    </Target>
+
+</Project>

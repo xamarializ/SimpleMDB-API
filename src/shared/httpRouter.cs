@@ -45,6 +45,12 @@ namespace SimpleMDB
             AddEndpoint("DELETE", route, middlewares);
         }
 
+        // Map is a small convenience that registers a single handler middleware for the given method+route
+        public void Map(string method, string route, HttpMiddleware handler)
+        {
+            AddEndpoint(method, route, handler);
+        }
+
         public async Task Handle(HttpListenerRequest req, HttpListenerResponse res, Hashtable options)
         {
             foreach (var middleware in middlewares)
